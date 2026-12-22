@@ -466,7 +466,7 @@
           <small>Cinemática 2D &amp; Sandbox PMKS</small>
         </div>
       </div>
-      <span class="badge-ver">v3.0</span>
+      <span class="badge-ver">v3.0.1</span>
     </div>
 
     <!-- Alternância de Modo Principal -->
@@ -827,7 +827,7 @@
         sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
     }
-    window.addEventListener('resize', () => { resizeCanvases(); if (state.appMode === 'presets') resetTraces(); });
+    window.addEventListener('resize', () => { resizeCanvases(); resetTraces(); });
 
     const toWorld = (sx, sy) => ({ x: sx - viewW / 2, y: sy - viewH / 2 });
     const toScreen = (wx, wy) => ({ x: wx + viewW / 2, y: wy + viewH / 2 });
@@ -1044,7 +1044,7 @@
 
       if (phase === 'sim') {
         bakeSandboxDesignPose();
-        state.theta = 0;
+        state.theta = 0; state._lastSbTheta = 0;
         state.running = true;
         resetTraces();
         btnSbPhase.textContent = '✎ Editar';
@@ -1339,7 +1339,7 @@
       if (hit?.kind === 'node') {
         const n = getNode(hit.id);
         const order = ['pin', 'ground', 'motor', 'slider'];
-        n.type = order[(order.indexOf(n.type) + 1) % order.length];
+        n.type = order[(order.indexOf(n.type) + 1) % order.length]; state.sb.links.forEach(l => { if (l.a === n.id || l.b === n.id) { const la = getNode(l.a), lb = getNode(l.b); if (la?.type === 'motor' || lb?.type === 'motor') l.tone = 'crank'; else if (l.tone === 'crank') l.tone = 'steel'; } });
         state.sb.selected = hit;
         renderInspector();
       }
@@ -1469,22 +1469,22 @@
             id: n.id || `N${i + 1}`,
             label: n.label || n.id || `N${i + 1}`,
             type: ['ground', 'motor', 'pin', 'slider'].includes(n.type) ? n.type : 'pin',
-            x: Number(n.x) || 0, y: Number(n.y) || 0,
-            restX: Number(n.x) || 0, restY: Number(n.y) || 0,
+            x: Number.isFinite(Number(n.x)) ? Number(n.x) : 0, y: Number.isFinite(Number(n.y)) ? Number(n.y) : 0,
+            restX: Number.isFinite(Number(n.x)) ? Number(n.x) : 0, restY: Number.isFinite(Number(n.y)) ? Number(n.y) : 0,
             axisAngle: Number(n.axisAngle) || 0,
             trace: Boolean(n.trace),
             traceColor: n.traceColor || TRACE_PALETTE[i % TRACE_PALETTE.length]
           }));
           state.sb.links = [];
-          let maxN = state.sb.nodes.length + 1, maxL = 1;
+          let maxN = state.sb.nodes.reduce((m, n) => { const k = /^N(\d+)$/.exec(n.id); return k ? Math.max(m, Number(k[1])) : m; }, state.sb.nodes.length), maxL = 1;
           data.links.forEach((l, i) => {
             const na = getNode(l.a), nb = getNode(l.b);
-            if (na && nb) {
+            if (na && nb && l.a !== l.b && !state.sb.links.some(x => (x.a === l.a && x.b === l.b) || (x.a === l.b && x.b === l.a))) {
               state.sb.links.push({
                 id: l.id || `L${i + 1}`, a: l.a, b: l.b,
                 length: dist(na, nb), tone: l.tone || 'steel', motorAngle0: 0
               });
-              maxL++;
+              const lkM = /^L(\d+)$/.exec(l.id || ''); maxL = lkM ? Math.max(maxL, Number(lkM[1])) : maxL + 1;
             }
           });
           state.sb.nextNodeId = maxN + 10;
@@ -1585,7 +1585,7 @@
     document.getElementById('btn-step-back').addEventListener('click', () => stepAngle(-5));
 
     function resetSimulation() {
-      state.theta = 0;
+      state.theta = 0; state._lastSbTheta = 0;
       resetTraces();
       if (state.appMode === 'sandbox' && state.sb.phase === 'sim') {
         restoreSandboxDesignPose();
@@ -1609,7 +1609,7 @@
     document.getElementById('chk-vectors').addEventListener('change', (e) => { state.showVectors = e.target.checked; });
     document.getElementById('chk-scope').addEventListener('change', (e) => {
       state.showScope = e.target.checked;
-      scopePanel.classList.toggle('hidden', !state.showScope);
+      scopePanel.classList.toggle('hidden', !state.showScope); resetTraces();
       resizeCanvases();
     });
     document.getElementById('btn-clear-trace').addEventListener('click', resetTraces);
@@ -2084,7 +2084,7 @@
           const sp = toScreen(n.x, n.y);
           if (state.running) {
             pushTrace(`sb_${n.id}`, sp);
-            pushScope(`sb_${n.id}`, -n.y);
+            pushScope(`sb_${n.id}`, -(n.y - n.restY));
           }
           drawTraceLine(`sb_${n.id}`, n.traceColor);
         }

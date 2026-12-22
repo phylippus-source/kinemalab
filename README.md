@@ -6,8 +6,8 @@ Simulador web interativo de mecanismos mecânicos com cinemática rígida, inspi
 
 ## Presets Analíticos Exatos
 
-- **Pistão & Biela (Slider-Crank):** cilindro fixo na carcaça com marcações de PMS/PMI, validação $L > r$ e vetor de velocidade.
-- **Grasshopper Beam (Oliver Evans):** fechamento isósceles exato ($\overline{O_2M} = \overline{BM} = \overline{MP} = R$) com trajetória retilínea horizontal perfeita na ponta **P**.
+- **Pistão & Biela (Slider-Crank):** cilindro fixo na carcaça com marcações de PMS/PMI, validação L > r e vetor de velocidade.
+- **Grasshopper Beam (Oliver Evans):** fechamento isósceles exato (**O₂M = BM = MP = R**) com trajetória retilínea horizontal perfeita na ponta **P**.
 - **Ross Yoke (Garfo de Ross):** balancim real fixo resolvido por interseção círculo-círculo, gerando defasagem de ~90° entre os dois pistões paralelos.
 
 ## Modo Editor Livre (estilo PMKS)
@@ -21,7 +21,7 @@ Simulador web interativo de mecanismos mecânicos com cinemática rígida, inspi
 
 ## Recursos Gerais
 
-- Telemetria de erro máximo de rigidez ($\Delta L \approx 0{,}000\text{ mm}$)
+- Telemetria de erro máximo de rigidez (ΔL ≈ 0,000 mm)
 - Osciloscópio em tempo real de deslocamento e defasagem
 - Renderização nítida em telas HiDPI/Retina
 - Atalhos: `Espaço` (Play/Pause), `←`/`→` (Passo ±2°), `R` (Reset)
