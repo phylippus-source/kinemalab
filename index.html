@@ -1,1 +1,2275 @@
-[System.IO.File]::WriteAllText("C:\IA\Projetos\antigravity\kinemalab\index.html", (Get-Clipboard -Raw), [System.Text.UTF8Encoding]::new($false))
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KinemaLab v3.0 — Simulador &amp; Editor Cinemático 2D</title>
+  <style>
+    :root {
+      --bg-app: #0b0e14;
+      --bg-panel: #131822;
+      --bg-card: #1a2130;
+      --bg-hover: #222b3d;
+      --border: #273145;
+      --text: #e6ecf5;
+      --text-muted: #8b9bb4;
+      --accent: #22d3ee;
+      --accent-soft: rgba(34, 211, 238, 0.14);
+      --motor: #f43f5e;
+      --pin: #f59e0b;
+      --ok: #10b981;
+      --warn: #f97316;
+      --purple: #818cf8;
+      --radius: 10px;
+      --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg-app);
+      color: var(--text);
+      font-family: var(--font-sans);
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 340px 1fr;
+    }
+
+    /* ===== SIDEBAR ===== */
+    aside {
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+    }
+
+    .brand {
+      padding: 15px 18px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand-left { display: flex; align-items: center; gap: 10px; }
+    .brand-logo {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(135deg, #06b6d4, #3b82f6);
+      display: grid; place-items: center;
+      box-shadow: 0 4px 14px rgba(6, 182, 212, 0.35);
+      font-size: 1.05rem;
+    }
+    .brand h1 { font-size: 1.02rem; font-weight: 700; letter-spacing: -0.01em; }
+    .brand small { display: block; font-size: 0.7rem; color: var(--text-muted); margin-top: 1px; }
+    .badge-ver {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      padding: 3px 7px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(34, 211, 238, 0.3);
+    }
+
+    /* Mode Switcher */
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 10px 18px;
+      border-bottom: 1px solid var(--border);
+      background: #0f141e;
+    }
+    .mode-tab {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .mode-tab:hover { color: var(--text); background: var(--bg-card); }
+    .mode-tab.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: rgba(34, 211, 238, 0.45);
+    }
+
+    .panel-section {
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .section-title {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .mech-tabs { display: flex; flex-direction: column; gap: 6px; }
+    .mech-btn {
+      width: 100%;
+      text-align: left;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 11px;
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .mech-btn:hover { background: var(--bg-hover); border-color: #3a4864; }
+    .mech-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+    .mech-btn strong { display: block; font-size: 0.82rem; }
+    .mech-btn span { display: block; font-size: 0.7rem; color: var(--text-muted); margin-top: 2px; }
+    .mech-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border); flex-shrink: 0; }
+    .mech-btn.active .mech-dot { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+
+    .tpl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .tpl-btn {
+      text-align: left;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 9px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.74rem;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+    .tpl-btn small { display: block; font-weight: 400; font-size: 0.66rem; color: var(--text-muted); margin-top: 2px; }
+    .tpl-btn:hover { background: var(--bg-hover); border-color: var(--accent); }
+
+    .transport {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr 1fr 1fr;
+      gap: 6px;
+    }
+    .btn-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 0.77rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .btn:hover { background: var(--bg-hover); border-color: #3d4d6b; }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary { background: var(--accent); color: #06131a; border-color: transparent; }
+    .btn-primary:hover { background: #67e8f9; border-color: transparent; }
+    .btn-success { background: #059669; color: #ecfdf5; border-color: transparent; }
+    .btn-success:hover { background: #10b981; }
+    .btn-danger { background: rgba(244, 63, 94, 0.14); color: #fda4af; border-color: rgba(244, 63, 94, 0.35); }
+    .btn-danger:hover { background: rgba(244, 63, 94, 0.25); }
+
+    select {
+      width: 100%;
+      background: #0e131d;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 8px;
+      font-size: 0.78rem;
+      outline: none;
+      cursor: pointer;
+    }
+    select:focus { border-color: var(--accent); }
+
+    .slider-block { display: flex; flex-direction: column; gap: 5px; }
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.77rem;
+    }
+    .slider-val {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--accent);
+      background: #0e131d;
+      padding: 2px 6px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 99px;
+      background: #232d40;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 13px; height: 13px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #0b0e14;
+      box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.25);
+    }
+
+    .toggle-list { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .toggle-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 6px 8px;
+      border-radius: 8px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .toggle-item:hover { color: var(--text); border-color: #3a4864; }
+    .toggle-item input { accent-color: var(--accent); cursor: pointer; }
+
+    .inspector-box {
+      background: #0f141e;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 11px;
+      font-size: 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .inspector-empty { color: var(--text-muted); line-height: 1.45; }
+
+    .desc-box {
+      background: #0f141e;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 0.74rem;
+      line-height: 1.48;
+      color: var(--text-muted);
+    }
+    .desc-box b { color: var(--text); }
+
+    .legend-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 10px;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+    .legend-row { display: flex; align-items: center; gap: 7px; }
+    .swatch { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .swatch-bar { width: 14px; height: 6px; border-radius: 3px; flex-shrink: 0; }
+
+    .warning-banner {
+      display: none;
+      background: rgba(249, 115, 22, 0.14);
+      border: 1px solid rgba(249, 115, 22, 0.45);
+      color: #fdba74;
+      border-radius: 8px;
+      padding: 7px 9px;
+      font-size: 0.72rem;
+      line-height: 1.35;
+    }
+    .warning-banner.show { display: block; }
+
+    .hidden { display: none !important; }
+
+    /* ===== VIEWPORT ===== */
+    main {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 45%, #131a27 0%, #0b0e14 80%);
+    }
+    .canvas-wrap { position: relative; flex: 1; min-height: 0; }
+    #simCanvas { width: 100%; height: 100%; display: block; }
+
+    /* HUD superior */
+    .hud-top {
+      position: absolute;
+      top: 12px; left: 12px; right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .hud-chip {
+      background: rgba(19, 24, 34, 0.88);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+    .metric { display: flex; flex-direction: column; gap: 1px; }
+    .metric-label { font-size: 0.6rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .metric-val { font-size: 0.8rem; font-weight: 700; color: var(--text); }
+    .metric-val.ok { color: var(--ok); }
+    .metric-val.accent { color: var(--accent); }
+    .metric-val.warn { color: var(--warn); }
+    .metric-val.edit { color: var(--purple); }
+    .divider-v { width: 1px; height: 22px; background: var(--border); }
+
+    /* Barra de ferramentas CAD (Sandbox) */
+    .cad-dock {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(19, 24, 34, 0.92);
+      backdrop-filter: blur(10px);
+      border: 1px solid #32405a;
+      border-radius: 12px;
+      padding: 6px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+      z-index: 8;
+      max-width: calc(100% - 24px);
+      overflow-x: auto;
+    }
+    .tool-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 0.73rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .tool-btn:hover { background: var(--bg-hover); color: var(--text); }
+    .tool-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: rgba(34, 211, 238, 0.5);
+    }
+    .tool-btn.del.active {
+      background: rgba(244, 63, 94, 0.16);
+      color: #fda4af;
+      border-color: rgba(244, 63, 94, 0.5);
+    }
+    .tool-sep { width: 1px; height: 22px; background: var(--border); margin: 0 4px; flex-shrink: 0; }
+
+    .kbd-hint {
+      position: absolute;
+      bottom: 10px;
+      right: 12px;
+      font-size: 0.67rem;
+      color: var(--text-muted);
+      background: rgba(19, 24, 34, 0.74);
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      pointer-events: none;
+    }
+    kbd {
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      background: #232d40;
+      border: 1px solid #35435d;
+      border-radius: 3px;
+      padding: 1px 4px;
+      color: var(--text);
+    }
+
+    /* Osciloscópio */
+    .scope-panel {
+      height: 118px;
+      background: #0e131c;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 6px 14px 8px;
+      gap: 4px;
+    }
+    .scope-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+    .scope-legend { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    .scope-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 4px; }
+    #scopeCanvas { width: 100%; flex: 1; display: block; border-radius: 6px; background: #0a0e15; border: 1px solid #1e2738; }
+
+    @media (max-width: 960px) {
+      body { grid-template-columns: 1fr; grid-template-rows: 58vh 42vh; }
+      aside { height: 42vh; border-right: none; border-top: 1px solid var(--border); order: 2; }
+      main { height: 58vh; order: 1; }
+      .scope-panel { display: none !important; }
+      .kbd-hint { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===== BARRA LATERAL ===== -->
+  <aside>
+    <div class="brand">
+      <div class="brand-left">
+        <div class="brand-logo">⚙️</div>
+        <div>
+          <h1>KinemaLab</h1>
+          <small>Cinemática 2D &amp; Sandbox PMKS</small>
+        </div>
+      </div>
+      <span class="badge-ver">v3.0</span>
+    </div>
+
+    <!-- Alternância de Modo Principal -->
+    <div class="mode-switch">
+      <button class="mode-tab active" data-appmode="presets">📐 Presets Exatos</button>
+      <button class="mode-tab" data-appmode="sandbox">🛠️ Editor Livre</button>
+    </div>
+
+    <!-- === SEÇÃO PRESETS === -->
+    <div id="presets-sidebar">
+      <div class="panel-section">
+        <div class="section-title">Mecanismo</div>
+        <div class="mech-tabs">
+          <button class="mech-btn active" data-mech="piston">
+            <div>
+              <strong>1. Pistão &amp; Biela</strong>
+              <span>Slider-Crank clássico com guia fixa</span>
+            </div>
+            <div class="mech-dot"></div>
+          </button>
+          <button class="mech-btn" data-mech="grasshopper">
+            <div>
+              <strong>2. Grasshopper Beam</strong>
+              <span>Mecanismo retilíneo exato (Evans)</span>
+            </div>
+            <div class="mech-dot"></div>
+          </button>
+          <button class="mech-btn" data-mech="ross">
+            <div>
+              <strong>3. Ross Yoke</strong>
+              <span>Garfo de Ross com balancim real (~90°)</span>
+            </div>
+            <div class="mech-dot"></div>
+          </button>
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <div class="section-title">Geometria das Barras</div>
+        <div id="dynamic-sliders" style="display:flex; flex-direction:column; gap:10px;"></div>
+        <div id="warn-box" class="warning-banner"></div>
+      </div>
+
+      <div class="panel-section">
+        <div class="section-title">Nota de Engenharia</div>
+        <div class="desc-box" id="mech-desc"></div>
+      </div>
+    </div>
+
+    <!-- === SEÇÃO EDITOR LIVRE (SANDBOX) === -->
+    <div id="sandbox-sidebar" class="hidden">
+      <div class="panel-section">
+        <div class="section-title">Templates Prontos</div>
+        <div class="tpl-grid">
+          <button class="tpl-btn" data-tpl="fourbar">4 Barras<small>Curva acoplador</small></button>
+          <button class="tpl-btn" data-tpl="chebyshev">Chebyshev λ<small>Reta aproximada</small></button>
+          <button class="tpl-btn" data-tpl="slidercrank">Biela-Manivela<small>Motor + deslizador</small></button>
+          <button class="tpl-btn" data-tpl="vtwin">Motor V-Twin<small>2 pistões em V</small></button>
+        </div>
+        <div id="sb-warn-box" class="warning-banner"></div>
+      </div>
+
+      <div class="panel-section">
+        <div class="section-title">Inspetor de Seleção</div>
+        <div class="inspector-box" id="sb-inspector">
+          <div class="inspector-empty">Clique em um <b>nó</b> ou <b>barra</b> para editar tipo, rastro, ângulo de guia ou estilo.</div>
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <div class="section-title">Projeto (JSON)</div>
+        <div class="btn-row-2">
+          <button id="btn-export-json" class="btn">⬇ Exportar</button>
+          <button id="btn-import-json" class="btn">⬆ Importar</button>
+        </div>
+        <input type="file" id="file-import" accept=".json,application/json" class="hidden" />
+        <button id="btn-sb-clear" class="btn btn-danger" style="width:100%;">Limpar Canvas</button>
+      </div>
+    </div>
+
+    <!-- === CONTROLE DO MOTOR (COMPARTILHADO) === -->
+    <div class="panel-section">
+      <div class="section-title">Controle do Motor</div>
+      <div class="transport">
+        <button id="btn-play" class="btn btn-primary">❚❚ Pausar</button>
+        <button id="btn-step-back" class="btn" title="Voltar 5° (←)">−5°</button>
+        <button id="btn-step-fwd" class="btn" title="Avançar 5° (→)">+5°</button>
+        <button id="btn-reset" class="btn" title="Reiniciar (R)">↺</button>
+      </div>
+      <div class="slider-block">
+        <div class="slider-header">
+          <span>Velocidade Angular</span>
+          <span class="slider-val" id="val-speed">45 RPM</span>
+        </div>
+        <input type="range" id="slider-speed" min="-120" max="120" value="45" step="1" />
+      </div>
+    </div>
+
+    <!-- === VISUALIZAÇÃO (COMPARTILHADO) === -->
+    <div class="panel-section">
+      <div class="section-title">Camadas de Análise</div>
+      <div class="toggle-list">
+        <label class="toggle-item"><input type="checkbox" id="chk-trace" checked /> Trajetória</label>
+        <label class="toggle-item"><input type="checkbox" id="chk-labels" checked /> Rótulos</label>
+        <label class="toggle-item"><input type="checkbox" id="chk-vectors" checked /> Velocidade</label>
+        <label class="toggle-item"><input type="checkbox" id="chk-scope" checked /> Gráfico</label>
+      </div>
+      <button id="btn-clear-trace" class="btn" style="width:100%;">Limpar Rastro (Locus)</button>
+    </div>
+
+    <div class="panel-section" style="border-bottom:none;">
+      <div class="section-title">Componentes Físicos</div>
+      <div class="legend-grid">
+        <div class="legend-row"><span class="swatch" style="background:var(--motor);"></span> Motor ativo</div>
+        <div class="legend-row"><span class="swatch" style="background:#cbd5e1; border:2px solid #475569;"></span> Mancal fixo</div>
+        <div class="legend-row"><span class="swatch" style="background:var(--pin);"></span> Pino livre</div>
+        <div class="legend-row"><span class="swatch-bar" style="background:linear-gradient(90deg,#64748b,#cbd5e1);"></span> Barra rígida</div>
+        <div class="legend-row"><span class="swatch" style="background:#38bdf8;"></span> Manivela</div>
+        <div class="legend-row"><span class="swatch" style="background:#10b981;"></span> Desliz. / Vel.</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ===== ÁREA PRINCIPAL ===== -->
+  <main>
+    <div class="canvas-wrap">
+      <canvas id="simCanvas"></canvas>
+
+      <div class="hud-top">
+        <div class="hud-chip">
+          <div class="metric">
+            <span class="metric-label">Ângulo (θ)</span>
+            <span class="metric-val accent" id="hud-angle">0.0°</span>
+          </div>
+          <div class="divider-v"></div>
+          <div class="metric">
+            <span class="metric-label">Rotação</span>
+            <span class="metric-val" id="hud-rpm">45 RPM</span>
+          </div>
+          <div class="divider-v"></div>
+          <div class="metric">
+            <span class="metric-label" id="hud-out-label">Posição X</span>
+            <span class="metric-val" id="hud-out-val">0.0 mm</span>
+          </div>
+        </div>
+
+        <div class="hud-chip">
+          <div class="metric hidden" id="hud-dof-wrap">
+            <span class="metric-label">Grübler (DOF)</span>
+            <span class="metric-val accent" id="hud-dof">1</span>
+          </div>
+          <div class="divider-v hidden" id="hud-dof-sep"></div>
+          <div class="metric">
+            <span class="metric-label">Erro Máx. Barras</span>
+            <span class="metric-val ok" id="hud-err">0.000 mm</span>
+          </div>
+          <div class="divider-v"></div>
+          <div class="metric">
+            <span class="metric-label">Status</span>
+            <span class="metric-val ok" id="hud-status">RÍGIDO</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra flutuante de ferramentas CAD (visível apenas no Editor Livre) -->
+      <div class="cad-dock hidden" id="cadDock">
+        <button class="tool-btn active" data-tool="select" title="Selecionar / Arrastar (V)">↖ Mover</button>
+        <button class="tool-btn" data-tool="link" title="Conectar / Criar Barra (L)">╱ Barra</button>
+        <div class="tool-sep"></div>
+        <button class="tool-btn" data-tool="ground" title="Mancal Fixo (G)">▲ Mancal</button>
+        <button class="tool-btn" data-tool="motor" title="Motor Ativo (M)">◉ Motor</button>
+        <button class="tool-btn" data-tool="pin" title="Pino Livre (P)">○ Pino</button>
+        <button class="tool-btn" data-tool="slider" title="Deslizador Linear (S)">▭ Desliz.</button>
+        <div class="tool-sep"></div>
+        <button class="tool-btn del" data-tool="delete" title="Excluir (X)">✕ Excluir</button>
+        <div class="tool-sep"></div>
+        <button class="btn btn-success" id="btn-sb-phase" style="padding:6px 12px; font-size:0.74rem;">▶ Simular</button>
+      </div>
+
+      <div class="kbd-hint" id="kbdHint">
+        <kbd>Espaço</kbd> Pausar &nbsp; <kbd>←</kbd><kbd>→</kbd> Passo &nbsp; <kbd>R</kbd> Reset
+      </div>
+    </div>
+
+    <div class="scope-panel" id="scopePanel">
+      <div class="scope-header">
+        <span id="scope-title">DESLOCAMENTO EM FUNÇÃO DO TEMPO</span>
+        <div class="scope-legend" id="scope-legend"></div>
+      </div>
+      <canvas id="scopeCanvas"></canvas>
+    </div>
+  </main>
+
+  <script>
+    'use strict';
+
+    // =========================================================================
+    // UTILITÁRIOS MATEMÁTICOS
+    // =========================================================================
+    const dist = (a, b) => Math.hypot(b.x - a.x, b.y - a.y);
+    const snap = (v, step = 10) => Math.round(v / step) * step;
+
+    function distToSegment(p, a, b) {
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const l2 = dx * dx + dy * dy;
+      if (l2 < 1e-6) return dist(p, a);
+      const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2));
+      return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+    }
+
+    function circleCircleIntersection(c1, r1, c2, r2) {
+      const dx = c2.x - c1.x, dy = c2.y - c1.y;
+      const d = Math.hypot(dx, dy);
+      if (d < 1e-6 || d > r1 + r2 + 1e-6 || d < Math.abs(r1 - r2) - 1e-6) return null;
+      const a = (r1 * r1 - r2 * r2 + d * d) / (2 * d);
+      const h = Math.sqrt(Math.max(0, r1 * r1 - a * a));
+      const mx = c1.x + (a * dx) / d, my = c1.y + (a * dy) / d;
+      const rx = (-dy * h) / d, ry = (dx * h) / d;
+      return [{ x: mx + rx, y: my + ry }, { x: mx - rx, y: my - ry }];
+    }
+
+    const TRACE_PALETTE = ['#22d3ee', '#f59e0b', '#10b981', '#e879f9', '#fb7185', '#60a5fa'];
+
+    // =========================================================================
+    // CONFIGURAÇÕES DOS PRESETS ANALÍTICOS
+    // =========================================================================
+    const MECH_CONFIG = {
+      piston: {
+        title: 'DESLOCAMENTO DO PISTÃO (mm)',
+        outLabel: 'Posição X',
+        desc: `<b>Biela-Manivela (Slider-Crank):</b> Converte rotação contínua em movimento linear alternado.
+               A condição <b>L &gt; r</b> garante rotação completa sem travamento.
+               As marcas no cilindro fixo indicam <b>PMS</b> e <b>PMI</b>.`,
+        params: [
+          { key: 'crankR', label: 'Raio da Manivela (r)', min: 25, max: 90, step: 1, val: 56, unit: 'mm' },
+          { key: 'rodL',   label: 'Comp. da Biela (L)',   min: 110, max: 260, step: 1, val: 185, unit: 'mm' }
+        ],
+        scopeChannels: [{ key: 'piston', label: 'Pistão (X)', color: '#22d3ee' }]
+      },
+      grasshopper: {
+        title: 'PONTA P: X vs DESVIO VERTICAL Y (RETA EXATA)',
+        outLabel: 'Posição P (X)',
+        desc: `<b>Grasshopper Beam (Oliver Evans):</b> Geometria exata onde <b>|O₂M| = |BM| = |MP| = R</b>.
+               Como <b>B</b> desliza na vertical por <b>O₂</b>, a ponta <b>P</b> traça uma <b>reta horizontal exata</b>.`,
+        params: [
+          { key: 'crankR',   label: 'Raio da Manivela (r)', min: 25, max: 65, step: 1, val: 48, unit: 'mm' },
+          { key: 'halfBeam', label: 'Raio / Meia-Viga (R)', min: 115, max: 180, step: 1, val: 145, unit: 'mm' }
+        ],
+        scopeChannels: [
+          { key: 'tipX', label: 'Ponta P (X)', color: '#22d3ee' },
+          { key: 'tipY', label: 'Desvio Y (≈0)', color: '#10b981' }
+        ]
+      },
+      ross: {
+        title: 'DEFASAGEM ENTRE OS PISTÕES STIRLING (mm)',
+        outLabel: 'Δ Fase (L − R)',
+        desc: `<b>Garfo de Ross (1976):</b> O garfo conecta-se à manivela <b>C</b> e é guiado pelo balancim
+               real <b>O₂–G</b> ancorado à carcaça, reduzindo forças laterais e gerando defasagem de <b>~90°</b>.`,
+        params: [
+          { key: 'crankR', label: 'Raio da Manivela (r)', min: 20, max: 52, step: 1, val: 38, unit: 'mm' },
+          { key: 'yokeW',  label: 'Meia-Largura Garfo (w)', min: 45, max: 85, step: 1, val: 62, unit: 'mm' },
+          { key: 'rodL',   label: 'Comp. das Bielas (L)', min: 110, max: 200, step: 1, val: 145, unit: 'mm' }
+        ],
+        scopeChannels: [
+          { key: 'pL', label: 'Pistão Esq. (Y)', color: '#22d3ee' },
+          { key: 'pR', label: 'Pistão Dir. (Y)', color: '#f59e0b' }
+        ]
+      }
+    };
+
+    // =========================================================================
+    // ESTADO GLOBAL
+    // =========================================================================
+    const state = {
+      appMode: 'presets', // 'presets' | 'sandbox'
+      mech: 'piston',
+      running: true,
+      theta: 0.4,
+      rpm: 45,
+      params: { crankR: 56, rodL: 185, halfBeam: 145, yokeW: 62 },
+      showTrace: true,
+      showLabels: true,
+      showVectors: true,
+      showScope: true,
+      traces: {},
+      scopeData: {},
+      prevPoints: {},
+
+      // Estado do Editor Livre (coordenadas relativas ao centro do canvas)
+      sb: {
+        phase: 'edit', // 'edit' | 'sim'
+        tool: 'select', // 'select' | 'link' | 'ground' | 'motor' | 'pin' | 'slider' | 'delete'
+        nodes: [],
+        links: [],
+        nextNodeId: 1,
+        nextLinkId: 1,
+        selected: null,   // { kind: 'node'|'link', id }
+        hover: null,      // { kind: 'node'|'link', id }
+        dragNodeId: null,
+        linkStartId: null,
+        mouse: { x: 0, y: 0 },
+        lastMaxErr: 0,
+        warnings: []
+      }
+    };
+
+    const MAX_TRACE = 280;
+    const MAX_SCOPE = 280;
+
+    function resetTraces() {
+      state.traces = {};
+      state.scopeData = {};
+      state.prevPoints = {};
+    }
+
+    function pushTrace(name, pt) {
+      if (!state.showTrace) return;
+      if (!state.traces[name]) state.traces[name] = [];
+      const arr = state.traces[name];
+      const last = arr[arr.length - 1];
+      if (!last || Math.hypot(pt.x - last.x, pt.y - last.y) > 1.2) {
+        arr.push({ x: pt.x, y: pt.y });
+        if (arr.length > MAX_TRACE) arr.shift();
+      }
+    }
+
+    function pushScope(name, val) {
+      if (!state.scopeData[name]) state.scopeData[name] = [];
+      const arr = state.scopeData[name];
+      arr.push(val);
+      if (arr.length > MAX_SCOPE) arr.shift();
+    }
+
+    // =========================================================================
+    // CANVAS & HiDPI
+    // =========================================================================
+    const simCanvas = document.getElementById('simCanvas');
+    const ctx = simCanvas.getContext('2d');
+    const scopeCanvas = document.getElementById('scopeCanvas');
+    const sctx = scopeCanvas.getContext('2d');
+    let viewW = 800, viewH = 600, scopeW = 800, scopeH = 90;
+
+    function resizeCanvases() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const wrapRect = simCanvas.parentElement.getBoundingClientRect();
+      viewW = Math.max(100, wrapRect.width);
+      viewH = Math.max(100, wrapRect.height);
+      simCanvas.width = Math.round(viewW * dpr);
+      simCanvas.height = Math.round(viewH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const sRect = scopeCanvas.getBoundingClientRect();
+      if (sRect.width > 0 && sRect.height > 0) {
+        scopeW = sRect.width;
+        scopeH = sRect.height;
+        scopeCanvas.width = Math.round(scopeW * dpr);
+        scopeCanvas.height = Math.round(scopeH * dpr);
+        sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+    }
+    window.addEventListener('resize', () => { resizeCanvases(); if (state.appMode === 'presets') resetTraces(); });
+
+    const toWorld = (sx, sy) => ({ x: sx - viewW / 2, y: sy - viewH / 2 });
+    const toScreen = (wx, wy) => ({ x: wx + viewW / 2, y: wy + viewH / 2 });
+
+    // =========================================================================
+    // ELEMENTOS DE UI
+    // =========================================================================
+    const presetsSidebar = document.getElementById('presets-sidebar');
+    const sandboxSidebar = document.getElementById('sandbox-sidebar');
+    const cadDock = document.getElementById('cadDock');
+    const dynamicSlidersEl = document.getElementById('dynamic-sliders');
+    const warnBox = document.getElementById('warn-box');
+    const sbWarnBox = document.getElementById('sb-warn-box');
+    const sbInspector = document.getElementById('sb-inspector');
+    const mechDesc = document.getElementById('mech-desc');
+    const scopePanel = document.getElementById('scopePanel');
+    const scopeTitle = document.getElementById('scope-title');
+    const scopeLegend = document.getElementById('scope-legend');
+    const hudOutLabel = document.getElementById('hud-out-label');
+    const hudOutVal = document.getElementById('hud-out-val');
+    const hudAngle = document.getElementById('hud-angle');
+    const hudRpm = document.getElementById('hud-rpm');
+    const hudErr = document.getElementById('hud-err');
+    const hudStatus = document.getElementById('hud-status');
+    const hudDofWrap = document.getElementById('hud-dof-wrap');
+    const hudDofSep = document.getElementById('hud-dof-sep');
+    const hudDof = document.getElementById('hud-dof');
+    const btnPlay = document.getElementById('btn-play');
+    const btnSbPhase = document.getElementById('btn-sb-phase');
+    const kbdHint = document.getElementById('kbdHint');
+
+    // =========================================================================
+    // PRESETS UI
+    // =========================================================================
+    function rebuildPresetUI() {
+      const cfg = MECH_CONFIG[state.mech];
+      dynamicSlidersEl.innerHTML = '';
+      mechDesc.innerHTML = cfg.desc;
+      scopeTitle.textContent = cfg.title;
+      hudOutLabel.textContent = cfg.outLabel;
+      scopeLegend.innerHTML = cfg.scopeChannels
+        .map(ch => `<span><i class="scope-dot" style="background:${ch.color}"></i>${ch.label}</span>`)
+        .join('');
+
+      cfg.params.forEach(p => {
+        state.params[p.key] = p.val;
+        const block = document.createElement('div');
+        block.className = 'slider-block';
+        block.innerHTML = `
+          <div class="slider-header">
+            <span>${p.label}</span>
+            <span class="slider-val" id="val-${p.key}">${p.val} ${p.unit}</span>
+          </div>
+          <input type="range" id="sld-${p.key}" min="${p.min}" max="${p.max}" step="${p.step}" value="${p.val}" />
+        `;
+        dynamicSlidersEl.appendChild(block);
+
+        const input = block.querySelector('input');
+        const label = block.querySelector('.slider-val');
+        input.addEventListener('input', () => {
+          state.params[p.key] = parseFloat(input.value);
+          label.textContent = `${state.params[p.key]} ${p.unit}`;
+          enforcePresetConstraints();
+          resetTraces();
+        });
+      });
+
+      enforcePresetConstraints();
+      resetTraces();
+    }
+
+    function enforcePresetConstraints() {
+      warnBox.classList.remove('show');
+      warnBox.textContent = '';
+      if (state.mech === 'piston') {
+        const minRod = Math.ceil(state.params.crankR * 1.25);
+        if (state.params.rodL < minRod) {
+          state.params.rodL = minRod;
+          const inp = document.getElementById('sld-rodL');
+          if (inp) { inp.value = minRod; document.getElementById('val-rodL').textContent = `${minRod} mm`; }
+          warnBox.textContent = `Ajustado: L ≥ 1.25·r (${minRod} mm) para evitar travamento.`;
+          warnBox.classList.add('show');
+        }
+      } else if (state.mech === 'grasshopper') {
+        const maxCrank = Math.floor(state.params.halfBeam * 0.48);
+        if (state.params.crankR > maxCrank) {
+          state.params.crankR = maxCrank;
+          const inp = document.getElementById('sld-crankR');
+          if (inp) { inp.value = maxCrank; document.getElementById('val-crankR').textContent = `${maxCrank} mm`; }
+          warnBox.textContent = `Ajustado: r ≤ 0.48·R (${maxCrank} mm) para manter o fechamento da viga.`;
+          warnBox.classList.add('show');
+        }
+      }
+    }
+
+    // =========================================================================
+    // MOTOR DO EDITOR LIVRE (SANDBOX PMKS)
+    // =========================================================================
+    function createNode(x, y, type = 'pin', opts = {}) {
+      const id = `N${state.sb.nextNodeId++}`;
+      const node = {
+        id,
+        label: opts.label || id,
+        type, // 'ground' | 'motor' | 'pin' | 'slider'
+        x, y,
+        restX: x, restY: y,
+        axisAngle: opts.axisAngle ?? 0,
+        trace: Boolean(opts.trace),
+        traceColor: opts.traceColor || TRACE_PALETTE[(state.sb.nextNodeId - 1) % TRACE_PALETTE.length]
+      };
+      state.sb.nodes.push(node);
+      return node;
+    }
+
+    function getNode(id) {
+      return state.sb.nodes.find(n => n.id === id) || null;
+    }
+
+    function createLink(idA, idB, tone = null) {
+      if (idA === idB) return null;
+      const dup = state.sb.links.find(l => (l.a === idA && l.b === idB) || (l.a === idB && l.b === idA));
+      if (dup) return null;
+      const na = getNode(idA), nb = getNode(idB);
+      if (!na || !nb) return null;
+      const autoTone = (na.type === 'motor' || nb.type === 'motor') ? 'crank' : 'steel';
+      const link = {
+        id: `L${state.sb.nextLinkId++}`,
+        a: idA,
+        b: idB,
+        length: dist({ x: na.restX, y: na.restY }, { x: nb.restX, y: nb.restY }),
+        tone: tone || autoTone,
+        motorAngle0: 0
+      };
+      state.sb.links.push(link);
+      return link;
+    }
+
+    function getLink(id) {
+      return state.sb.links.find(l => l.id === id) || null;
+    }
+
+    function deleteNode(id) {
+      state.sb.nodes = state.sb.nodes.filter(n => n.id !== id);
+      state.sb.links = state.sb.links.filter(l => l.a !== id && l.b !== id);
+      if (state.sb.selected?.kind === 'node' && state.sb.selected.id === id) state.sb.selected = null;
+      if (state.sb.linkStartId === id) state.sb.linkStartId = null;
+      renderInspector();
+    }
+
+    function deleteLink(id) {
+      state.sb.links = state.sb.links.filter(l => l.id !== id);
+      if (state.sb.selected?.kind === 'link' && state.sb.selected.id === id) state.sb.selected = null;
+      renderInspector();
+    }
+
+    /** Grübler-Kutzbach DOF para representação barra-pino */
+    function computeGrublerDOF() {
+      const links = state.sb.links;
+      const nodes = state.sb.nodes;
+      const sliders = nodes.filter(n => n.type === 'slider');
+      const movingBodies = links.length + sliders.length;
+      if (movingBodies === 0) return 0;
+
+      let j1 = 0;
+      for (const n of nodes) {
+        const k = links.filter(l => l.a === n.id || l.b === n.id).length;
+        if (k === 0) continue;
+        if (n.type === 'ground' || n.type === 'motor') j1 += k;
+        else if (n.type === 'pin') j1 += Math.max(0, k - 1);
+        else if (n.type === 'slider') j1 += k + 1;
+      }
+      return 3 * movingBodies - 2 * j1;
+    }
+
+    /** Prepara pose de projeto antes de entrar em modo SIM */
+    function bakeSandboxDesignPose() {
+      state.sb.warnings = [];
+      for (const n of state.sb.nodes) {
+        n.restX = n.x;
+        n.restY = n.y;
+      }
+      for (const l of state.sb.links) {
+        const a = getNode(l.a), b = getNode(l.b);
+        if (!a || !b) continue;
+        l.length = dist(a, b);
+        if (a.type === 'motor' && b.type !== 'motor' && b.type !== 'ground') {
+          l.motorAngle0 = Math.atan2(b.restY - a.restY, b.restX - a.restX);
+        } else if (b.type === 'motor' && a.type !== 'motor' && a.type !== 'ground') {
+          l.motorAngle0 = Math.atan2(a.restY - b.restY, a.restX - b.restX);
+        } else {
+          l.motorAngle0 = 0;
+        }
+      }
+      const motors = state.sb.nodes.filter(n => n.type === 'motor');
+      if (motors.length === 0) {
+        state.sb.warnings.push('Adicione um nó do tipo Motor (M) para acionar o mecanismo.');
+      }
+      updateSbWarnings();
+    }
+
+    function restoreSandboxDesignPose() {
+      for (const n of state.sb.nodes) {
+        n.x = n.restX;
+        n.y = n.restY;
+      }
+      state.sb.lastMaxErr = 0;
+      resetTraces();
+    }
+
+    function setSandboxPhase(phase) {
+      state.sb.phase = phase;
+      state.sb.linkStartId = null;
+      state.sb.dragNodeId = null;
+
+      if (phase === 'sim') {
+        bakeSandboxDesignPose();
+        state.theta = 0;
+        state.running = true;
+        resetTraces();
+        btnSbPhase.textContent = '✎ Editar';
+        btnSbPhase.classList.remove('btn-success');
+        btnSbPhase.classList.add('btn-primary');
+        btnPlay.textContent = '❚❚ Pausar';
+        btnPlay.classList.add('btn-primary');
+        updateSandboxScopeLegend();
+      } else {
+        restoreSandboxDesignPose();
+        btnSbPhase.textContent = '▶ Simular';
+        btnSbPhase.classList.add('btn-success');
+        btnSbPhase.classList.remove('btn-primary');
+        state.sb.warnings = [];
+        updateSbWarnings();
+      }
+      renderInspector();
+    }
+
+    function updateSbWarnings() {
+      if (state.sb.warnings.length > 0) {
+        sbWarnBox.textContent = state.sb.warnings.join(' ');
+        sbWarnBox.classList.add('show');
+      } else {
+        sbWarnBox.classList.remove('show');
+        sbWarnBox.textContent = '';
+      }
+    }
+
+    function updateSandboxScopeLegend() {
+      const traced = state.sb.nodes.filter(n => n.trace);
+      scopeTitle.textContent = 'DESLOCAMENTO VERTICAL Y DOS NÓS RASTREADOS (mm)';
+      if (traced.length === 0) {
+        scopeLegend.innerHTML = '<span>Selecione um nó e ative "Traçar trajetória"</span>';
+      } else {
+        scopeLegend.innerHTML = traced
+          .map(n => `<span><i class="scope-dot" style="background:${n.traceColor}"></i>${n.label}</span>`)
+          .join('');
+      }
+    }
+
+    /** Solucionador iterativo Gauss-Seidel com travamento exato de manivela + guia prismática */
+    function solveSandboxAtTheta(angle) {
+      const nodes = state.sb.nodes;
+      const links = state.sb.links;
+      const locked = new Set();
+
+      // 1. Fixar mancais e motores
+      for (const n of nodes) {
+        if (n.type === 'ground' || n.type === 'motor') {
+          n.x = n.restX;
+          n.y = n.restY;
+          locked.add(n.id);
+        }
+      }
+
+      // 2. Acionar barras diretamente ligadas a um motor (posição exata)
+      for (const l of links) {
+        const a = getNode(l.a), b = getNode(l.b);
+        if (!a || !b) continue;
+        if (a.type === 'motor' && !locked.has(b.id)) {
+          const ang = l.motorAngle0 + angle;
+          b.x = a.x + l.length * Math.cos(ang);
+          b.y = a.y + l.length * Math.sin(ang);
+          locked.add(b.id);
+        } else if (b.type === 'motor' && !locked.has(a.id)) {
+          const ang = l.motorAngle0 + angle;
+          a.x = b.x + l.length * Math.cos(ang);
+          a.y = b.y + l.length * Math.sin(ang);
+          locked.add(a.id);
+        }
+      }
+
+      // 3. Relaxação iterativa de barras rígidas e guias lineares (sliders)
+      const ITERS = 100;
+      for (let it = 0; it < ITERS; it++) {
+        for (const l of links) {
+          const a = getNode(l.a), b = getNode(l.b);
+          if (!a || !b) continue;
+          const lockA = locked.has(a.id);
+          const lockB = locked.has(b.id);
+          if (lockA && lockB) continue;
+
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const d = Math.hypot(dx, dy);
+          if (d < 1e-6) continue;
+          const diff = (d - l.length) / d;
+
+          if (lockA) {
+            b.x -= dx * diff;
+            b.y -= dy * diff;
+          } else if (lockB) {
+            a.x += dx * diff;
+            a.y += dy * diff;
+          } else {
+            const half = diff * 0.5;
+            a.x += dx * half;
+            a.y += dy * half;
+            b.x -= dx * half;
+            b.y -= dy * half;
+          }
+        }
+
+        // Projetar deslizadores sobre seus eixos fixos
+        for (const n of nodes) {
+          if (n.type === 'slider' && !locked.has(n.id)) {
+            const ux = Math.cos(n.axisAngle);
+            const uy = Math.sin(n.axisAngle);
+            const proj = (n.x - n.restX) * ux + (n.y - n.restY) * uy;
+            n.x = n.restX + proj * ux;
+            n.y = n.restY + proj * uy;
+          }
+        }
+      }
+
+      // 4. Medir erro máximo de rigidez
+      let maxErr = 0;
+      for (const l of links) {
+        const a = getNode(l.a), b = getNode(l.b);
+        if (!a || !b) continue;
+        maxErr = Math.max(maxErr, Math.abs(dist(a, b) - l.length));
+      }
+      state.sb.lastMaxErr = maxErr;
+    }
+
+    // Templates prontos (todos com solução real verificada!)
+    function loadTemplate(name) {
+      state.sb.phase = 'edit';
+      state.sb.nodes = [];
+      state.sb.links = [];
+      state.sb.nextNodeId = 1;
+      state.sb.nextLinkId = 1;
+      state.sb.selected = null;
+      state.sb.linkStartId = null;
+      state.sb.warnings = [];
+      resetTraces();
+
+      if (name === 'fourbar') {
+        const O1 = createNode(-110, 40, 'motor', { label: 'O₁' });
+        const A  = createNode(-62, 40, 'pin',   { label: 'A' });
+        const O2 = createNode(110, 40, 'ground',{ label: 'O₂' });
+        const B  = createNode(110, -75,'pin',   { label: 'B' });
+        const P  = createNode(24, -105,'pin',   { label: 'P', trace: true, traceColor: '#22d3ee' });
+        createLink(O1.id, A.id, 'crank');
+        createLink(A.id, B.id, 'steel');
+        createLink(O2.id, B.id, 'rocker');
+        createLink(A.id, P.id, 'beam');
+        createLink(B.id, P.id, 'beam');
+      } else if (name === 'chebyshev') {
+        // Lambda de Chebyshev exato (reta horizontal em y = -112!)
+        const O1 = createNode(-48, 80, 'motor',  { label: 'O₁' });
+        const O2 = createNode(48, 80,  'ground', { label: 'O₂' });
+        const A  = createNode(-48, 32, 'pin',    { label: 'A' });
+        const B  = createNode(48, -40, 'pin',    { label: 'B' });
+        const P  = createNode(144, -112,'pin',   { label: 'P', trace: true, traceColor: '#10b981' });
+        createLink(O1.id, A.id, 'crank');
+        createLink(A.id, B.id, 'beam');
+        createLink(O2.id, B.id, 'rocker');
+        createLink(B.id, P.id, 'beam');
+        createLink(A.id, P.id, 'steel');
+      } else if (name === 'slidercrank') {
+        const O1 = createNode(-120, 0, 'motor',  { label: 'O₁' });
+        const A  = createNode(-66, 0,  'pin',    { label: 'A' });
+        const P  = createNode(105, 0,  'slider', { label: 'P', axisAngle: 0, trace: true, traceColor: '#22d3ee' });
+        createLink(O1.id, A.id, 'crank');
+        createLink(A.id, P.id, 'steel');
+      } else if (name === 'vtwin') {
+        const O1 = createNode(0, 60,     'motor',  { label: 'O₁' });
+        const A  = createNode(0, 16,     'pin',    { label: 'A' });
+        const PL = createNode(-110, -50, 'slider', { label: 'Pʟ', axisAngle: -3 * Math.PI / 4, trace: true, traceColor: '#22d3ee' });
+        const PR = createNode(110, -50,  'slider', { label: 'Pʀ', axisAngle: -Math.PI / 4,     trace: true, traceColor: '#f59e0b' });
+        createLink(O1.id, A.id, 'crank');
+        createLink(A.id, PL.id, 'steel');
+        createLink(A.id, PR.id, 'steel');
+      }
+
+      setSandboxPhase('sim');
+    }
+
+    function renderInspector() {
+      const sel = state.sb.selected;
+      if (!sel) {
+        sbInspector.innerHTML = `<div class="inspector-empty">
+          ${state.sb.phase === 'edit'
+            ? 'Clique em um <b>nó</b> ou <b>barra</b> para editar. Botão direito em um nó alterna o tipo.'
+            : 'Você está em modo <b>Simulação</b>. Clique em <b>Editar</b> para modificar nós e barras.'}
+        </div>`;
+        return;
+      }
+
+      if (sel.kind === 'node') {
+        const n = getNode(sel.id);
+        if (!n) { state.sb.selected = null; return renderInspector(); }
+        const deg = Math.round(((n.axisAngle * 180) / Math.PI) * 10) / 10;
+        const disabled = state.sb.phase === 'sim' ? 'disabled' : '';
+        sbInspector.innerHTML = `
+          <div class="slider-header"><strong>Nó ${n.label}</strong><span class="slider-val">${Math.round(n.x)}, ${Math.round(n.y)}</span></div>
+          <label style="font-size:0.72rem; color:var(--text-muted);">Tipo de rolamento:</label>
+          <select id="insp-node-type" ${disabled}>
+            <option value="pin" ${n.type === 'pin' ? 'selected' : ''}>○ Pino Livre</option>
+            <option value="ground" ${n.type === 'ground' ? 'selected' : ''}>▲ Mancal Fixo</option>
+            <option value="motor" ${n.type === 'motor' ? 'selected' : ''}>◉ Motor Ativo</option>
+            <option value="slider" ${n.type === 'slider' ? 'selected' : ''}>▭ Deslizador Linear</option>
+          </select>
+          <div id="insp-slider-angle-wrap" class="${n.type === 'slider' ? '' : 'hidden'} slider-block">
+            <div class="slider-header"><span>Ângulo da Guia</span><span class="slider-val" id="insp-ang-val">${deg}°</span></div>
+            <input type="range" id="insp-slider-ang" min="-180" max="180" step="1" value="${deg}" ${disabled} />
+          </div>
+          <label class="toggle-item" style="margin-top:2px;">
+            <input type="checkbox" id="insp-node-trace" ${n.trace ? 'checked' : ''} /> Traçar trajetória (Locus)
+          </label>
+          <button id="insp-del" class="btn btn-danger" ${disabled}>✕ Excluir Nó</button>
+        `;
+
+        const typeEl = document.getElementById('insp-node-type');
+        typeEl?.addEventListener('change', () => {
+          n.type = typeEl.value;
+          // Atualiza cor automática das barras conectadas ao motor
+          state.sb.links.forEach(l => {
+            if (l.a === n.id || l.b === n.id) {
+              const a = getNode(l.a), b = getNode(l.b);
+              if (a?.type === 'motor' || b?.type === 'motor') l.tone = 'crank';
+              else if (l.tone === 'crank') l.tone = 'steel';
+            }
+          });
+          renderInspector();
+        });
+
+        const angEl = document.getElementById('insp-slider-ang');
+        angEl?.addEventListener('input', () => {
+          n.axisAngle = (parseFloat(angEl.value) * Math.PI) / 180;
+          document.getElementById('insp-ang-val').textContent = `${angEl.value}°`;
+        });
+
+        document.getElementById('insp-node-trace')?.addEventListener('change', (e) => {
+          n.trace = e.target.checked;
+          if (!n.trace) delete state.traces[`sb_${n.id}`];
+          updateSandboxScopeLegend();
+        });
+
+        document.getElementById('insp-del')?.addEventListener('click', () => deleteNode(n.id));
+      } else if (sel.kind === 'link') {
+        const l = getLink(sel.id);
+        if (!l) { state.sb.selected = null; return renderInspector(); }
+        const a = getNode(l.a), b = getNode(l.b);
+        const len = a && b ? dist(a, b) : l.length;
+        const disabled = state.sb.phase === 'sim' ? 'disabled' : '';
+        sbInspector.innerHTML = `
+          <div class="slider-header"><strong>Barra ${l.id}</strong><span class="slider-val">${len.toFixed(1)} mm</span></div>
+          <div style="font-size:0.72rem; color:var(--text-muted);">Conecta: <b>${a?.label}</b> ↔ <b>${b?.label}</b></div>
+          <label style="font-size:0.72rem; color:var(--text-muted);">Acabamento / Função:</label>
+          <select id="insp-link-tone">
+            <option value="steel" ${l.tone === 'steel' ? 'selected' : ''}>Aço (Biela padrão)</option>
+            <option value="crank" ${l.tone === 'crank' ? 'selected' : ''}>Ciano (Manivela)</option>
+            <option value="beam" ${l.tone === 'beam' ? 'selected' : ''}>Índigo (Viga / Acoplador)</option>
+            <option value="rocker" ${l.tone === 'rocker' ? 'selected' : ''}>Âmbar (Balancim)</option>
+          </select>
+          <button id="insp-del" class="btn btn-danger" ${disabled}>✕ Excluir Barra</button>
+        `;
+        document.getElementById('insp-link-tone')?.addEventListener('change', (e) => {
+          l.tone = e.target.value;
+        });
+        document.getElementById('insp-del')?.addEventListener('click', () => deleteLink(l.id));
+      }
+    }
+
+    function hitTestSandbox(worldPt) {
+      for (let i = state.sb.nodes.length - 1; i >= 0; i--) {
+        const n = state.sb.nodes[i];
+        if (dist(worldPt, n) <= 14) return { kind: 'node', id: n.id };
+      }
+      for (let i = state.sb.links.length - 1; i >= 0; i--) {
+        const l = state.sb.links[i];
+        const a = getNode(l.a), b = getNode(l.b);
+        if (a && b && distToSegment(worldPt, a, b) <= 9) return { kind: 'link', id: l.id };
+      }
+      return null;
+    }
+
+    // Eventos de mouse no Canvas (Sandbox)
+    function getCanvasMouse(e) {
+      const rect = simCanvas.getBoundingClientRect();
+      return { sx: e.clientX - rect.left, sy: e.clientY - rect.top };
+    }
+
+    simCanvas.addEventListener('contextmenu', (e) => {
+      if (state.appMode !== 'sandbox' || state.sb.phase !== 'edit') return;
+      e.preventDefault();
+      const { sx, sy } = getCanvasMouse(e);
+      const hit = hitTestSandbox(toWorld(sx, sy));
+      if (hit?.kind === 'node') {
+        const n = getNode(hit.id);
+        const order = ['pin', 'ground', 'motor', 'slider'];
+        n.type = order[(order.indexOf(n.type) + 1) % order.length];
+        state.sb.selected = hit;
+        renderInspector();
+      }
+    });
+
+    simCanvas.addEventListener('mousedown', (e) => {
+      if (state.appMode !== 'sandbox' || e.button !== 0) return;
+      const { sx, sy } = getCanvasMouse(e);
+      const wRaw = toWorld(sx, sy);
+      const w = e.altKey ? wRaw : { x: snap(wRaw.x, 10), y: snap(wRaw.y, 10) };
+      const hit = hitTestSandbox(wRaw);
+      const tool = state.sb.tool;
+
+      if (state.sb.phase === 'sim') {
+        state.sb.selected = hit;
+        renderInspector();
+        return;
+      }
+
+      if (tool === 'select') {
+        state.sb.selected = hit;
+        if (hit?.kind === 'node') state.sb.dragNodeId = hit.id;
+        renderInspector();
+      } else if (tool === 'delete') {
+        if (hit?.kind === 'node') deleteNode(hit.id);
+        else if (hit?.kind === 'link') deleteLink(hit.id);
+      } else if (tool === 'link') {
+        let targetNode = hit?.kind === 'node' ? getNode(hit.id) : null;
+        if (!targetNode) targetNode = createNode(w.x, w.y, 'pin');
+        if (!state.sb.linkStartId) {
+          state.sb.linkStartId = targetNode.id;
+          state.sb.selected = { kind: 'node', id: targetNode.id };
+        } else {
+          if (state.sb.linkStartId !== targetNode.id) {
+            const lk = createLink(state.sb.linkStartId, targetNode.id);
+            if (lk) state.sb.selected = { kind: 'link', id: lk.id };
+          }
+          state.sb.linkStartId = null;
+        }
+        renderInspector();
+      } else if (['ground', 'motor', 'pin', 'slider'].includes(tool)) {
+        if (hit?.kind === 'node') {
+          const n = getNode(hit.id);
+          n.type = tool;
+          state.sb.selected = hit;
+        } else {
+          const n = createNode(w.x, w.y, tool, tool === 'slider' ? { axisAngle: 0, trace: true } : {});
+          state.sb.selected = { kind: 'node', id: n.id };
+        }
+        renderInspector();
+      }
+    });
+
+    simCanvas.addEventListener('mousemove', (e) => {
+      if (state.appMode !== 'sandbox') return;
+      const { sx, sy } = getCanvasMouse(e);
+      const wRaw = toWorld(sx, sy);
+      const w = e.altKey ? wRaw : { x: snap(wRaw.x, 10), y: snap(wRaw.y, 10) };
+      state.sb.mouse = w;
+      state.sb.hover = hitTestSandbox(wRaw);
+
+      if (state.sb.phase === 'edit' && state.sb.dragNodeId) {
+        const n = getNode(state.sb.dragNodeId);
+        if (n) {
+          n.x = w.x; n.y = w.y;
+          n.restX = w.x; n.restY = w.y;
+          // Atualizar comprimento das barras conectadas ao arrastar em modo EDIÇÃO
+          state.sb.links.forEach(l => {
+            if (l.a === n.id || l.b === n.id) {
+              const a = getNode(l.a), b = getNode(l.b);
+              if (a && b) l.length = dist(a, b);
+            }
+          });
+          renderInspector();
+        }
+      }
+      simCanvas.style.cursor =
+        state.sb.phase === 'edit' && state.sb.tool === 'select' && state.sb.hover?.kind === 'node'
+          ? 'grab'
+          : state.sb.phase === 'edit' && state.sb.tool === 'delete'
+            ? 'not-allowed'
+            : 'crosshair';
+    });
+
+    window.addEventListener('mouseup', () => {
+      state.sb.dragNodeId = null;
+    });
+
+    // Exportar / Importar JSON
+    document.getElementById('btn-export-json').addEventListener('click', () => {
+      const payload = {
+        app: 'KinemaLab',
+        version: '3.0',
+        nodes: state.sb.nodes.map(n => ({
+          id: n.id, label: n.label, type: n.type,
+          x: n.restX, y: n.restY, axisAngle: n.axisAngle,
+          trace: n.trace, traceColor: n.traceColor
+        })),
+        links: state.sb.links.map(l => ({
+          id: l.id, a: l.a, b: l.b, tone: l.tone
+        }))
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `kinemalab-mecanismo-${Date.now()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('btn-import-json').addEventListener('click', () => {
+      document.getElementById('file-import').click();
+    });
+
+    document.getElementById('file-import').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(String(reader.result));
+          if (!Array.isArray(data.nodes) || !Array.isArray(data.links)) {
+            throw new Error('Formato inválido.');
+          }
+          state.sb.nodes = data.nodes.map((n, i) => ({
+            id: n.id || `N${i + 1}`,
+            label: n.label || n.id || `N${i + 1}`,
+            type: ['ground', 'motor', 'pin', 'slider'].includes(n.type) ? n.type : 'pin',
+            x: Number(n.x) || 0, y: Number(n.y) || 0,
+            restX: Number(n.x) || 0, restY: Number(n.y) || 0,
+            axisAngle: Number(n.axisAngle) || 0,
+            trace: Boolean(n.trace),
+            traceColor: n.traceColor || TRACE_PALETTE[i % TRACE_PALETTE.length]
+          }));
+          state.sb.links = [];
+          let maxN = state.sb.nodes.length + 1, maxL = 1;
+          data.links.forEach((l, i) => {
+            const na = getNode(l.a), nb = getNode(l.b);
+            if (na && nb) {
+              state.sb.links.push({
+                id: l.id || `L${i + 1}`, a: l.a, b: l.b,
+                length: dist(na, nb), tone: l.tone || 'steel', motorAngle0: 0
+              });
+              maxL++;
+            }
+          });
+          state.sb.nextNodeId = maxN + 10;
+          state.sb.nextLinkId = maxL + 10;
+          state.sb.selected = null;
+          setSandboxPhase('edit');
+        } catch (err) {
+          alert(`Erro ao importar JSON: ${err.message}`);
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    document.getElementById('btn-sb-clear').addEventListener('click', () => {
+      state.sb.nodes = [];
+      state.sb.links = [];
+      state.sb.selected = null;
+      state.sb.linkStartId = null;
+      setSandboxPhase('edit');
+    });
+
+    // =========================================================================
+    // CONTROLES GLOBAIS & ATALHOS
+    // =========================================================================
+    function switchAppMode(mode) {
+      state.appMode = mode;
+      document.querySelectorAll('.mode-tab').forEach(t => t.classList.toggle('active', t.dataset.appmode === mode));
+      const isSb = mode === 'sandbox';
+      presetsSidebar.classList.toggle('hidden', isSb);
+      sandboxSidebar.classList.toggle('hidden', !isSb);
+      cadDock.classList.toggle('hidden', !isSb);
+      hudDofWrap.classList.toggle('hidden', !isSb);
+      hudDofSep.classList.toggle('hidden', !isSb);
+      kbdHint.classList.toggle('hidden', isSb);
+      resetTraces();
+
+      if (isSb) {
+        hudOutLabel.textContent = 'Nós / Barras';
+        if (state.sb.nodes.length === 0) loadTemplate('fourbar');
+        else updateSandboxScopeLegend();
+        renderInspector();
+      } else {
+        rebuildPresetUI();
+      }
+    }
+
+    document.querySelectorAll('.mode-tab').forEach(t =>
+      t.addEventListener('click', () => switchAppMode(t.dataset.appmode))
+    );
+
+    document.querySelectorAll('.mech-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.mech-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.mech = btn.dataset.mech;
+        rebuildPresetUI();
+      });
+    });
+
+    document.querySelectorAll('.tpl-btn').forEach(btn =>
+      btn.addEventListener('click', () => loadTemplate(btn.dataset.tpl))
+    );
+
+    function selectTool(tool) {
+      state.sb.tool = tool;
+      state.sb.linkStartId = null;
+      document.querySelectorAll('.tool-btn').forEach(b => b.classList.toggle('active', b.dataset.tool === tool));
+    }
+    document.querySelectorAll('.tool-btn').forEach(b =>
+      b.addEventListener('click', () => {
+        if (state.sb.phase === 'sim' && b.dataset.tool !== 'select') setSandboxPhase('edit');
+        selectTool(b.dataset.tool);
+      })
+    );
+
+    btnSbPhase.addEventListener('click', () => {
+      setSandboxPhase(state.sb.phase === 'edit' ? 'sim' : 'edit');
+    });
+
+    function togglePlay() {
+      if (state.appMode === 'sandbox' && state.sb.phase === 'edit') {
+        setSandboxPhase('sim');
+        return;
+      }
+      state.running = !state.running;
+      btnPlay.textContent = state.running ? '❚❚ Pausar' : '▶ Executar';
+      btnPlay.classList.toggle('btn-primary', state.running);
+    }
+    btnPlay.addEventListener('click', togglePlay);
+
+    function stepAngle(deg) {
+      if (state.appMode === 'sandbox' && state.sb.phase === 'edit') setSandboxPhase('sim');
+      if (state.running) togglePlay();
+      state.theta += (deg * Math.PI) / 180;
+    }
+    document.getElementById('btn-step-fwd').addEventListener('click', () => stepAngle(5));
+    document.getElementById('btn-step-back').addEventListener('click', () => stepAngle(-5));
+
+    function resetSimulation() {
+      state.theta = 0;
+      resetTraces();
+      if (state.appMode === 'sandbox' && state.sb.phase === 'sim') {
+        restoreSandboxDesignPose();
+        solveSandboxAtTheta(0);
+      }
+    }
+    document.getElementById('btn-reset').addEventListener('click', resetSimulation);
+
+    const sliderSpeed = document.getElementById('slider-speed');
+    sliderSpeed.addEventListener('input', () => {
+      state.rpm = parseFloat(sliderSpeed.value);
+      document.getElementById('val-speed').textContent = `${state.rpm} RPM`;
+      hudRpm.textContent = `${state.rpm} RPM`;
+    });
+
+    document.getElementById('chk-trace').addEventListener('change', (e) => {
+      state.showTrace = e.target.checked;
+      if (!state.showTrace) state.traces = {};
+    });
+    document.getElementById('chk-labels').addEventListener('change', (e) => { state.showLabels = e.target.checked; });
+    document.getElementById('chk-vectors').addEventListener('change', (e) => { state.showVectors = e.target.checked; });
+    document.getElementById('chk-scope').addEventListener('change', (e) => {
+      state.showScope = e.target.checked;
+      scopePanel.classList.toggle('hidden', !state.showScope);
+      resizeCanvases();
+    });
+    document.getElementById('btn-clear-trace').addEventListener('click', resetTraces);
+
+    window.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+      if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+      else if (e.code === 'ArrowRight') { e.preventDefault(); stepAngle(2); }
+      else if (e.code === 'ArrowLeft') { e.preventDefault(); stepAngle(-2); }
+      else if (e.key === 'r' || e.key === 'R') resetSimulation();
+      else if (e.key === 'Escape' && state.appMode === 'sandbox') {
+        state.sb.linkStartId = null; selectTool('select');
+      } else if ((e.key === 'Delete' || e.key === 'Backspace') && state.appMode === 'sandbox' && state.sb.phase === 'edit') {
+        const s = state.sb.selected;
+        if (s?.kind === 'node') deleteNode(s.id);
+        else if (s?.kind === 'link') deleteLink(s.id);
+      } else if (state.appMode === 'sandbox' && state.sb.phase === 'edit') {
+        const map = { v: 'select', l: 'link', g: 'ground', m: 'motor', p: 'pin', s: 'slider', x: 'delete' };
+        if (map[e.key.toLowerCase()]) selectTool(map[e.key.toLowerCase()]);
+      }
+    });
+
+    // =========================================================================
+    // COMPONENTES CAD VETORIAIS
+    // =========================================================================
+    function drawGrid(originX, originY) {
+      const minor = 25, major = 100;
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.05)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let x = ((originX % minor) + minor) % minor; x < viewW; x += minor) { ctx.moveTo(x, 0); ctx.lineTo(x, viewH); }
+      for (let y = ((originY % minor) + minor) % minor; y < viewH; y += minor) { ctx.moveTo(0, y); ctx.lineTo(viewW, y); }
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.11)';
+      ctx.beginPath();
+      for (let x = ((originX % major) + major) % major; x < viewW; x += major) { ctx.moveTo(x, 0); ctx.lineTo(x, viewH); }
+      for (let y = ((originY % major) + major) % major; y < viewH; y += major) { ctx.moveTo(0, y); ctx.lineTo(viewW, y); }
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(34, 211, 238, 0.15)';
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath();
+      ctx.moveTo(0, originY); ctx.lineTo(viewW, originY);
+      ctx.moveTo(originX, 0); ctx.lineTo(originX, viewH);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    function hexToRgba(hex, a) {
+      const h = hex.replace('#', '');
+      const n = parseInt(h, 16);
+      return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a.toFixed(3)})`;
+    }
+
+    function drawTraceLine(name, hexColor) {
+      const arr = state.traces[name];
+      if (!arr || arr.length < 2) return;
+      ctx.save();
+      ctx.lineWidth = 2.2;
+      ctx.lineCap = 'round';
+      for (let i = 1; i < arr.length; i++) {
+        ctx.strokeStyle = hexToRgba(hexColor, (i / arr.length) * 0.88);
+        ctx.beginPath();
+        ctx.moveTo(arr[i - 1].x, arr[i - 1].y);
+        ctx.lineTo(arr[i].x, arr[i].y);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawFixedCylinder(x, yCenter, strokeLen, bore, angle = 0, showMarks = true) {
+      const halfLen = strokeLen / 2 + 26;
+      const halfBore = bore / 2 + 3;
+      ctx.save();
+      ctx.translate(x, yCenter);
+      ctx.rotate(angle);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.62)';
+      ctx.fillRect(-halfLen, -halfBore, halfLen * 2, halfBore * 2);
+      ctx.fillStyle = '#334155';
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.4;
+      ctx.fillRect(-halfLen, -halfBore - 6, halfLen * 2, 6);
+      ctx.strokeRect(-halfLen, -halfBore - 6, halfLen * 2, 6);
+      ctx.fillRect(-halfLen, halfBore, halfLen * 2, 6);
+      ctx.strokeRect(-halfLen, halfBore, halfLen * 2, 6);
+      if (showMarks) {
+        ctx.strokeStyle = 'rgba(245, 158, 11, 0.45)';
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(-strokeLen / 2, -halfBore); ctx.lineTo(-strokeLen / 2, halfBore);
+        ctx.moveTo(strokeLen / 2, -halfBore); ctx.lineTo(strokeLen / 2, halfBore);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      ctx.restore();
+    }
+
+    function drawPistonBlock(x, y, length = 50, bore = 32, angle = 0) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      const grad = ctx.createLinearGradient(0, -bore / 2, 0, bore / 2);
+      grad.addColorStop(0, '#94a3b8');
+      grad.addColorStop(0.5, '#e2e8f0');
+      grad.addColorStop(1, '#64748b');
+      ctx.fillStyle = grad;
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(-length / 2, -bore / 2, length, bore, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(length / 2 - 12, -bore / 2, 3, bore);
+      ctx.fillRect(length / 2 - 6, -bore / 2, 3, bore);
+      ctx.restore();
+    }
+
+    function drawLink(a, b, { width = 15, tone = 'steel', label = null, selected = false, hovered = false } = {}) {
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const len = Math.hypot(dx, dy);
+      const ang = Math.atan2(dy, dx);
+      const palettes = {
+        crank:  ['#0284c7', '#38bdf8', '#0369a1'],
+        steel:  ['#475569', '#94a3b8', '#334155'],
+        beam:   ['#4338ca', '#818cf8', '#3730a3'],
+        rocker: ['#d97706', '#fbbf24', '#b45309']
+      };
+      const [c0, c1, c2] = palettes[tone] || palettes.steel;
+
+      ctx.save();
+      ctx.translate(a.x, a.y);
+      ctx.rotate(ang);
+      ctx.shadowColor = selected ? 'rgba(34,211,238,0.65)' : 'rgba(0,0,0,0.42)';
+      ctx.shadowBlur = selected ? 14 : 7;
+      ctx.shadowOffsetY = selected ? 0 : 3;
+
+      const grad = ctx.createLinearGradient(0, -width / 2, 0, width / 2);
+      grad.addColorStop(0, c0); grad.addColorStop(0.5, c1); grad.addColorStop(1, c2);
+      ctx.fillStyle = grad;
+      ctx.strokeStyle = selected ? '#22d3ee' : hovered ? '#cbd5e1' : 'rgba(15, 23, 42, 0.9)';
+      ctx.lineWidth = selected ? 2.4 : 1.6;
+      ctx.beginPath();
+      ctx.arc(0, 0, width / 2, Math.PI / 2, -Math.PI / 2);
+      ctx.arc(len, 0, width / 2, -Math.PI / 2, Math.PI / 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.shadowColor = 'transparent';
+
+      if (len > width * 2.4) {
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.32)';
+        ctx.lineWidth = Math.max(3, width * 0.28);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(width * 0.78, 0); ctx.lineTo(len - width * 0.78, 0);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(0, 0, width * 0.24, 0, Math.PI * 2);
+      ctx.arc(len, 0, width * 0.24, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      if (label && state.showLabels) drawTag((a.x + b.x) / 2, (a.y + b.y) / 2 - 13, label, '#cbd5e1');
+    }
+
+    function drawGroundBearing(pt, { orient = 'down', label = null } = {}) {
+      ctx.save();
+      ctx.translate(pt.x, pt.y);
+      if (orient === 'up') ctx.rotate(Math.PI);
+      if (orient === 'right') ctx.rotate(-Math.PI / 2);
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(-15, 19); ctx.lineTo(15, 19); ctx.lineTo(6, -2);
+      ctx.arc(0, 0, 7, -0.2, Math.PI + 0.2, true);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-21, 19); ctx.lineTo(21, 19); ctx.stroke();
+      ctx.lineWidth = 1.2; ctx.strokeStyle = '#475569';
+      ctx.beginPath();
+      for (let x = -19; x <= 17; x += 6) { ctx.moveTo(x, 19); ctx.lineTo(x - 4, 26); }
+      ctx.stroke();
+      ctx.restore();
+      drawPinJoint(pt, { radius: 6, color: '#cbd5e1', label });
+    }
+
+    function drawMotorBearing(pt, angle, rpm, label = 'O₁') {
+      drawGroundBearing(pt, { label: null });
+      ctx.save();
+      ctx.translate(pt.x, pt.y);
+      const dir = rpm >= 0 ? 1 : -1;
+      const startA = angle - dir * 0.5;
+      const endA = angle + dir * 1.45 * Math.PI;
+      ctx.strokeStyle = 'rgba(244, 63, 94, 0.22)';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = '#f43f5e';
+      ctx.lineWidth = 3; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(0, 0, 26, startA, endA, dir < 0); ctx.stroke();
+      const tipX = Math.cos(endA) * 26, tipY = Math.sin(endA) * 26;
+      const tan = endA + dir * (Math.PI / 2);
+      ctx.fillStyle = '#f43f5e';
+      ctx.beginPath();
+      ctx.moveTo(tipX, tipY);
+      ctx.lineTo(tipX - 8 * Math.cos(tan - 0.55), tipY - 8 * Math.sin(tan - 0.55));
+      ctx.lineTo(tipX - 8 * Math.cos(tan + 0.55), tipY - 8 * Math.sin(tan + 0.55));
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#f43f5e'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffe4e6';
+      ctx.beginPath(); ctx.arc(-1.8, -1.8, 2, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      if (label && state.showLabels) drawTag(pt.x, pt.y + 34, `${label}`, '#fb7185');
+    }
+
+    function drawPinJoint(pt, { radius = 6.5, color = '#f59e0b', label = null } = {}) {
+      ctx.save();
+      ctx.translate(pt.x, pt.y);
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath(); ctx.arc(0, 0, radius + 1.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = color;
+      ctx.beginPath(); ctx.arc(0, 0, radius - 0.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath(); ctx.arc(0, 0, radius * 0.34, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.65)';
+      ctx.beginPath(); ctx.arc(-radius * 0.32, -radius * 0.32, radius * 0.22, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      if (label && state.showLabels) drawTag(pt.x, pt.y - 16, label, '#e2e8f0');
+    }
+
+    function drawVelocityVector(pt, vx, vy) {
+      if (!state.showVectors) return;
+      const mag = Math.hypot(vx, vy);
+      if (mag < 2) return;
+      const len = Math.min(72, mag * 0.28);
+      const ang = Math.atan2(vy, vx);
+      const ex = pt.x + Math.cos(ang) * len, ey = pt.y + Math.sin(ang) * len;
+      ctx.save();
+      ctx.strokeStyle = '#10b981'; ctx.fillStyle = '#10b981'; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(pt.x, pt.y); ctx.lineTo(ex, ey); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(ex, ey);
+      ctx.lineTo(ex - 9 * Math.cos(ang - 0.45), ey - 9 * Math.sin(ang - 0.45));
+      ctx.lineTo(ex - 9 * Math.cos(ang + 0.45), ey - 9 * Math.sin(ang + 0.45));
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+
+    function drawTag(x, y, text, color = '#cbd5e1') {
+      ctx.save();
+      ctx.font = '700 10px "JetBrains Mono", monospace';
+      const w = ctx.measureText(text).width + 8;
+      ctx.fillStyle = 'rgba(11, 14, 20, 0.8)';
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.roundRect(x - w / 2, y - 8, w, 15, 4);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(text, x, y - 0.2);
+      ctx.restore();
+    }
+
+    function estimateVelocity(key, pt, dt) {
+      const prev = state.prevPoints[key];
+      state.prevPoints[key] = { x: pt.x, y: pt.y };
+      if (!prev || dt <= 1e-5) return { vx: 0, vy: 0 };
+      return { vx: (pt.x - prev.x) / dt, vy: (pt.y - prev.y) / dt };
+    }
+
+    // =========================================================================
+    // RENDERIZAÇÃO DOS PRESETS EXATOS
+    // =========================================================================
+    function runPiston(cx, cy, dt) {
+      const r = state.params.crankR, L = state.params.rodL;
+      const O = { x: cx - 80, y: cy };
+      const A = { x: O.x + r * Math.cos(state.theta), y: O.y + r * Math.sin(state.theta) };
+      const P = { x: A.x + Math.sqrt(Math.max(0, L * L - (A.y - O.y) ** 2)), y: O.y };
+      const maxErr = Math.max(Math.abs(dist(O, A) - r), Math.abs(dist(A, P) - L));
+
+      ctx.save(); ctx.strokeStyle = 'rgba(56,189,248,0.2)'; ctx.setLineDash([4, 5]); ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(O.x, O.y, r, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+
+      const minX = O.x + (L - r), maxX = O.x + (L + r), midX = (minX + maxX) / 2;
+      drawFixedCylinder(midX, O.y, maxX - minX, 38, 0, true);
+      if (state.showLabels) { drawTag(minX, O.y + 38, 'PMI', '#f59e0b'); drawTag(maxX, O.y + 38, 'PMS', '#f59e0b'); }
+
+      pushTrace('crank', A); pushTrace('piston', P);
+      drawTraceLine('crank', '#38bdf8'); drawTraceLine('piston', '#22d3ee');
+
+      drawLink(O, A, { width: 16, tone: 'crank', label: 'r' });
+      drawPistonBlock(P.x, P.y, 56, 36, 0);
+      drawLink(A, P, { width: 14, tone: 'steel', label: 'L' });
+      drawMotorBearing(O, state.theta, state.rpm, 'O₁');
+      drawPinJoint(A, { label: 'A' }); drawPinJoint(P, { label: 'P' });
+
+      const vel = estimateVelocity('p', P, dt);
+      if (state.running) drawVelocityVector(P, vel.vx, vel.vy);
+      const disp = P.x - midX;
+      if (state.running) pushScope('piston', disp);
+      return { maxErr, outText: `${disp >= 0 ? '+' : ''}${disp.toFixed(1)} mm` };
+    }
+
+    function runGrasshopper(cx, cy, dt) {
+      const R = state.params.halfBeam, r = state.params.crankR, Lc = Math.max(95, r * 2.1);
+      const O2 = { x: cx - 120, y: cy - 115 };
+      const yMid = R * 1.16;
+      const O1 = { x: O2.x, y: O2.y + yMid + Lc };
+      const A = { x: O1.x + r * Math.cos(state.theta), y: O1.y + r * Math.sin(state.theta) };
+      const B = { x: O2.x, y: A.y - Math.sqrt(Math.max(0, Lc * Lc - (O2.x - A.x) ** 2)) };
+      const h = B.y - O2.y;
+      const w = Math.sqrt(Math.max(0, R * R - (h * 0.5) ** 2));
+      const M = { x: O2.x + w, y: O2.y + h * 0.5 };
+      const P = { x: O2.x + 2 * w, y: O2.y };
+
+      const maxErr = Math.max(
+        Math.abs(dist(O1, A) - r), Math.abs(dist(A, B) - Lc),
+        Math.abs(dist(O2, M) - R), Math.abs(dist(B, M) - R), Math.abs(dist(B, P) - 2 * R)
+      );
+
+      ctx.save();
+      const neededH = 2.1 * R + Lc + 90;
+      const scale = Math.min(1, (viewH - 70) / neededH);
+      ctx.translate(cx, cy - 10); ctx.scale(scale, scale); ctx.translate(-cx, -(O2.y + O1.y) / 2);
+
+      const bMinY = O2.y + yMid - r, bMaxY = O2.y + yMid + r;
+      drawFixedCylinder(O2.x, (bMinY + bMaxY) / 2, bMaxY - bMinY, 30, Math.PI / 2, true);
+
+      ctx.save(); ctx.strokeStyle = 'rgba(16,185,129,0.35)'; ctx.setLineDash([6, 5]); ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(O2.x, O2.y); ctx.lineTo(O2.x + 2 * R + 24, O2.y); ctx.stroke(); ctx.restore();
+      ctx.save(); ctx.strokeStyle = 'rgba(56,189,248,0.2)'; ctx.setLineDash([4, 5]);
+      ctx.beginPath(); ctx.arc(O1.x, O1.y, r, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+
+      pushTrace('gh_P', P); pushTrace('gh_M', M);
+      drawTraceLine('gh_M', '#fbbf24'); drawTraceLine('gh_P', '#10b981');
+
+      drawLink(O1, A, { width: 13, tone: 'crank', label: 'r' });
+      drawPistonBlock(B.x, B.y, 40, 26, Math.PI / 2);
+      drawLink(A, B, { width: 12, tone: 'steel' });
+      drawLink(O2, M, { width: 14, tone: 'rocker', label: 'R' });
+      drawLink(B, P, { width: 16, tone: 'beam', label: '2R' });
+
+      drawGroundBearing(O2, { orient: 'right', label: 'O₂' });
+      drawMotorBearing(O1, state.theta, state.rpm, 'O₁');
+      drawPinJoint(A, { radius: 5.5, label: 'A' });
+      drawPinJoint(B, { radius: 6, label: 'B' });
+      drawPinJoint(M, { radius: 6, label: 'M' });
+      drawPinJoint(P, { radius: 6.5, color: '#10b981', label: 'P (Reta Exata)' });
+
+      const vel = estimateVelocity('gh_P', P, dt);
+      if (state.running) drawVelocityVector(P, vel.vx, vel.vy);
+      ctx.restore();
+
+      if (state.running) { pushScope('tipX', (P.x - O2.x) - R * 1.45); pushScope('tipY', (P.y - O2.y) * 10); }
+      return { maxErr, outText: `${(P.x - O2.x).toFixed(1)} mm` };
+    }
+
+    function runRossYoke(cx, cy, dt) {
+      const r = state.params.crankR, w = state.params.yokeW, L = state.params.rodL;
+      const Lg = Math.max(115, r * 2.35), Lrock = Lg;
+      const O = { x: cx, y: cy + 70 }, O2 = { x: O.x + Lrock, y: O.y + Lg };
+      const C = { x: O.x + r * Math.cos(state.theta), y: O.y + r * Math.sin(state.theta) };
+      const inter = circleCircleIntersection(C, Lg, O2, Lrock);
+      if (!inter) return { maxErr: NaN, outText: 'SEM SOLUÇÃO' };
+      const G = inter[0].y > inter[1].y ? inter[0] : inter[1];
+
+      const vLen = dist(G, C);
+      const vx = (C.x - G.x) / vLen, vy = (C.y - G.y) / vLen;
+      const ux = -vy, uy = vx;
+      const YL = { x: C.x - w * ux, y: C.y - w * uy };
+      const YR = { x: C.x + w * ux, y: C.y + w * uy };
+
+      const cylLX = O.x - w, cylRX = O.x + w;
+      const PL = { x: cylLX, y: YL.y - Math.sqrt(Math.max(0, L * L - (cylLX - YL.x) ** 2)) };
+      const PR = { x: cylRX, y: YR.y - Math.sqrt(Math.max(0, L * L - (cylRX - YR.x) ** 2)) };
+
+      const maxErr = Math.max(
+        Math.abs(dist(O, C) - r), Math.abs(dist(C, G) - Lg),
+        Math.abs(dist(O2, G) - Lrock), Math.abs(dist(YL, YR) - 2 * w),
+        Math.abs(dist(YL, PL) - L), Math.abs(dist(YR, PR) - L)
+      );
+
+      ctx.save();
+      const scale = Math.min(1, (viewH - 60) / (L + r + Lg + 160));
+      ctx.translate(cx, cy); ctx.scale(scale, scale); ctx.translate(-cx, -cy - 10);
+
+      const strokeApprox = r * 2.1, cylMidY = O.y - L;
+      drawFixedCylinder(cylLX, cylMidY, strokeApprox, 34, Math.PI / 2, true);
+      drawFixedCylinder(cylRX, cylMidY, strokeApprox, 34, Math.PI / 2, true);
+      if (state.showLabels) {
+        drawTag(cylLX, cylMidY - strokeApprox / 2 - 40, 'CILINDRO ESQ.', '#22d3ee');
+        drawTag(cylRX, cylMidY - strokeApprox / 2 - 40, 'CILINDRO DIR.', '#f59e0b');
+      }
+
+      ctx.save(); ctx.strokeStyle = 'rgba(56,189,248,0.2)'; ctx.setLineDash([4, 5]);
+      ctx.beginPath(); ctx.arc(O.x, O.y, r, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+
+      pushTrace('ry_L', YL); pushTrace('ry_R', YR); pushTrace('ry_G', G);
+      drawTraceLine('ry_L', '#22d3ee'); drawTraceLine('ry_R', '#f59e0b'); drawTraceLine('ry_G', '#94a3b8');
+
+      drawLink(O2, G, { width: 13, tone: 'rocker', label: 'Balancim' });
+      drawLink(O, C, { width: 14, tone: 'crank', label: 'r' });
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(99, 102, 241, 0.3)';
+      ctx.strokeStyle = '#818cf8'; ctx.lineWidth = 2.4; ctx.lineJoin = 'round';
+      ctx.beginPath(); ctx.moveTo(YL.x, YL.y); ctx.lineTo(YR.x, YR.y); ctx.lineTo(G.x, G.y); ctx.closePath();
+      ctx.fill(); ctx.stroke(); ctx.restore();
+
+      drawLink(G, C, { width: 11, tone: 'beam' });
+      drawLink(YL, YR, { width: 12, tone: 'beam' });
+      drawPistonBlock(PL.x, PL.y, 44, 30, Math.PI / 2);
+      drawPistonBlock(PR.x, PR.y, 44, 30, Math.PI / 2);
+      drawLink(YL, PL, { width: 12, tone: 'steel' });
+      drawLink(YR, PR, { width: 12, tone: 'steel' });
+
+      drawMotorBearing(O, state.theta, state.rpm, 'O₁');
+      drawGroundBearing(O2, { orient: 'right', label: 'O₂' });
+      drawPinJoint(C, { radius: 6, label: 'C' });
+      drawPinJoint(G, { radius: 5.5, color: '#fbbf24', label: 'G' });
+      drawPinJoint(YL, { radius: 5.5, color: '#22d3ee', label: 'Yʟ' });
+      drawPinJoint(YR, { radius: 5.5, color: '#f59e0b', label: 'Yʀ' });
+      drawPinJoint(PL, { radius: 5 }); drawPinJoint(PR, { radius: 5 });
+
+      const vL = estimateVelocity('ry_PL', PL, dt);
+      const vR = estimateVelocity('ry_PR', PR, dt);
+      if (state.running) { drawVelocityVector(PL, 0, vL.vy); drawVelocityVector(PR, 0, vR.vy); }
+      ctx.restore();
+
+      const yL = -(PL.y - cylMidY), yR = -(PR.y - cylMidY);
+      if (state.running) { pushScope('pL', yL); pushScope('pR', yR); }
+      return { maxErr, outText: `${yL - yR >= 0 ? '+' : ''}${(yL - yR).toFixed(1)} mm` };
+    }
+
+    // =========================================================================
+    // RENDERIZAÇÃO DO EDITOR LIVRE (SANDBOX)
+    // =========================================================================
+    function runSandbox(dt) {
+      const sb = state.sb;
+
+      // Em modo SIM, executa solver com sub-stepping (evita saltos em alta rotação)
+      if (sb.phase === 'sim') {
+        const targetTheta = state.theta;
+        const prevTheta = state._lastSbTheta ?? targetTheta;
+        const dTheta = targetTheta - prevTheta;
+        const steps = Math.max(1, Math.min(20, Math.ceil(Math.abs(dTheta) / 0.035)));
+        for (let s = 1; s <= steps; s++) {
+          solveSandboxAtTheta(prevTheta + (dTheta * s) / steps);
+        }
+        state._lastSbTheta = targetTheta;
+      } else {
+        state._lastSbTheta = state.theta;
+      }
+
+      // Desenhar trilhos fixos dos deslizadores primeiro
+      for (const n of sb.nodes) {
+        if (n.type === 'slider') {
+          const sRest = toScreen(n.restX, n.restY);
+          drawFixedCylinder(sRest.x, sRest.y, 130, 30, n.axisAngle, false);
+        }
+      }
+
+      // Desenhar rastros independentes de cada nó com trace=true
+      if (sb.phase === 'sim') {
+        for (const n of sb.nodes) {
+          if (!n.trace) continue;
+          const sp = toScreen(n.x, n.y);
+          if (state.running) {
+            pushTrace(`sb_${n.id}`, sp);
+            pushScope(`sb_${n.id}`, -n.y);
+          }
+          drawTraceLine(`sb_${n.id}`, n.traceColor);
+        }
+      }
+
+      // Desenhar barras rígidas
+      for (const l of sb.links) {
+        const a = getNode(l.a), b = getNode(l.b);
+        if (!a || !b) continue;
+        const sa = toScreen(a.x, a.y), sbPt = toScreen(b.x, b.y);
+        const isSel = sb.selected?.kind === 'link' && sb.selected.id === l.id;
+        const isHov = sb.hover?.kind === 'link' && sb.hover.id === l.id;
+        const lbl = sb.phase === 'edit' ? `${dist(a, b).toFixed(0)}mm` : null;
+        drawLink(sa, sbPt, { width: 14, tone: l.tone, label: lbl, selected: isSel, hovered: isHov });
+      }
+
+      // Pré-visualização de barra sendo desenhada
+      if (sb.phase === 'edit' && sb.tool === 'link' && sb.linkStartId) {
+        const startN = getNode(sb.linkStartId);
+        if (startN) {
+          const p0 = toScreen(startN.x, startN.y);
+          const p1 = toScreen(sb.mouse.x, sb.mouse.y);
+          ctx.save();
+          ctx.strokeStyle = '#22d3ee';
+          ctx.setLineDash([6, 5]);
+          ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
+          ctx.setLineDash([]);
+          drawTag((p0.x + p1.x) / 2, (p0.y + p1.y) / 2 - 14, `${dist(startN, sb.mouse).toFixed(0)} mm`, '#22d3ee');
+          ctx.restore();
+        }
+      }
+
+      // Desenhar nós / rolamentos
+      for (const n of sb.nodes) {
+        const sp = toScreen(n.x, n.y);
+        const isSel = sb.selected?.kind === 'node' && sb.selected.id === n.id;
+        const isHov = sb.hover?.kind === 'node' && sb.hover.id === n.id;
+
+        if (isSel || isHov) {
+          ctx.save();
+          ctx.strokeStyle = isSel ? '#22d3ee' : 'rgba(203, 213, 225, 0.55)';
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(sp.x, sp.y, 16, 0, Math.PI * 2); ctx.stroke();
+          ctx.restore();
+        }
+
+        if (n.type === 'ground') {
+          drawGroundBearing(sp, { label: n.label });
+        } else if (n.type === 'motor') {
+          drawMotorBearing(sp, state.theta, state.rpm, n.label);
+        } else if (n.type === 'slider') {
+          drawPistonBlock(sp.x, sp.y, 44, 26, n.axisAngle);
+          drawPinJoint(sp, { radius: 5.5, color: n.trace ? n.traceColor : '#10b981', label: n.label });
+        } else {
+          drawPinJoint(sp, { radius: 6, color: n.trace ? n.traceColor : '#f59e0b', label: n.label });
+        }
+
+        if (sb.phase === 'sim' && state.running && n.trace) {
+          const vel = estimateVelocity(`sb_${n.id}`, sp, dt);
+          drawVelocityVector(sp, vel.vx, vel.vy);
+        }
+      }
+
+      // Mensagem vazia amigável
+      if (sb.nodes.length === 0) {
+        ctx.save();
+        ctx.font = '600 14px "Inter", sans-serif';
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.65)';
+        ctx.textAlign = 'center';
+        ctx.fillText('Use a barra abaixo para criar nós e barras, ou escolha um Template à esquerda.', viewW / 2, viewH / 2 - 12);
+        ctx.restore();
+      }
+
+      const dof = computeGrublerDOF();
+      hudDof.textContent = `${dof}`;
+      hudDof.className = `metric-val ${dof === 1 ? 'ok' : dof === 0 ? 'accent' : 'warn'}`;
+
+      return {
+        maxErr: sb.phase === 'sim' ? sb.lastMaxErr : 0,
+        outText: `${sb.nodes.length} nós / ${sb.links.length} barras`
+      };
+    }
+
+    // =========================================================================
+    // OSCILOSCÓPIO
+    // =========================================================================
+    function drawScope() {
+      if (!state.showScope || scopeW <= 0) return;
+      sctx.clearRect(0, 0, scopeW, scopeH);
+
+      const midY = scopeH / 2;
+      sctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+      sctx.lineWidth = 1;
+      sctx.beginPath(); sctx.moveTo(0, midY); sctx.lineTo(scopeW, midY); sctx.stroke();
+
+      let channels = [];
+      if (state.appMode === 'presets') {
+        channels = MECH_CONFIG[state.mech].scopeChannels;
+      } else {
+        channels = state.sb.nodes
+          .filter(n => n.trace)
+          .map(n => ({ key: `sb_${n.id}`, color: n.traceColor }));
+      }
+      if (channels.length === 0) return;
+
+      let maxAbs = 25;
+      for (const ch of channels) {
+        const arr = state.scopeData[ch.key];
+        if (!arr) continue;
+        for (let i = 0; i < arr.length; i++) maxAbs = Math.max(maxAbs, Math.abs(arr[i]));
+      }
+      const scaleY = (scopeH * 0.4) / maxAbs;
+
+      for (const ch of channels) {
+        const arr = state.scopeData[ch.key];
+        if (!arr || arr.length < 2) continue;
+        sctx.strokeStyle = ch.color;
+        sctx.lineWidth = 2;
+        sctx.beginPath();
+        for (let i = 0; i < arr.length; i++) {
+          const x = (i / (MAX_SCOPE - 1)) * scopeW;
+          const y = midY - arr[i] * scaleY;
+          if (i === 0) sctx.moveTo(x, y); else sctx.lineTo(x, y);
+        }
+        sctx.stroke();
+      }
+    }
+
+    // =========================================================================
+    // LOOP ÚNICO DE SIMULAÇÃO
+    // =========================================================================
+    let lastTime = performance.now();
+
+    function frame(now) {
+      const dt = Math.min(Math.max((now - lastTime) / 1000, 0), 0.05);
+      lastTime = now;
+
+      const isSimulating = state.appMode === 'presets' || state.sb.phase === 'sim';
+      if (state.running && isSimulating) {
+        state.theta += ((state.rpm * 2 * Math.PI) / 60) * dt;
+      }
+
+      ctx.clearRect(0, 0, viewW, viewH);
+      const cx = viewW * 0.5, cy = viewH * 0.5;
+      drawGrid(cx, cy);
+
+      let result;
+      if (state.appMode === 'presets') {
+        if (state.mech === 'piston') result = runPiston(cx, cy, dt);
+        else if (state.mech === 'grasshopper') result = runGrasshopper(cx, cy, dt);
+        else result = runRossYoke(cx, cy, dt);
+      } else {
+        result = runSandbox(dt);
+      }
+
+      const deg = (((state.theta * 180) / Math.PI) % 360 + 360) % 360;
+      hudAngle.textContent = `${deg.toFixed(1)}°`;
+      hudOutVal.textContent = result.outText;
+
+      if (state.appMode === 'sandbox' && state.sb.phase === 'edit') {
+        hudErr.textContent = '—';
+        hudErr.className = 'metric-val edit';
+        hudStatus.textContent = 'EDIÇÃO';
+        hudStatus.className = 'metric-val edit';
+      } else if (Number.isNaN(result.maxErr) || result.maxErr > 1.5) {
+        hudErr.textContent = Number.isNaN(result.maxErr) ? 'INVÁLIDO' : `${result.maxErr.toFixed(2)} mm`;
+        hudErr.className = 'metric-val warn';
+        hudStatus.textContent = 'LIMITE/TRAVADO';
+        hudStatus.className = 'metric-val warn';
+      } else {
+        hudErr.textContent = `${result.maxErr.toFixed(3)} mm`;
+        hudErr.className = 'metric-val ok';
+        hudStatus.textContent = state.running ? 'RÍGIDO' : 'PAUSADO';
+        hudStatus.className = `metric-val ${state.running ? 'ok' : 'accent'}`;
+      }
+
+      drawScope();
+      requestAnimationFrame(frame);
+    }
+
+    // Boot
+    rebuildPresetUI();
+    resizeCanvases();
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
